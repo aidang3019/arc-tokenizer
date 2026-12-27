@@ -4,7 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ARC Tokenizer · Chunking robot actions by distance</title>
-  <meta name="description" content="ARC samples waypoints at equal distances along a robot’s path and learns how long each step takes. Watch rollouts and compare the learning targets at two speeds.">
+  <meta name="description" content="ARC samples waypoints at equal distances along a robot’s path and records when each waypoint is reached. Watch rollouts and compare the learning targets at two speeds.">
+  <link rel="canonical" href="https://aidang3019.github.io/arc-tokenizer/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://aidang3019.github.io/arc-tokenizer/">
+  <meta property="og:title" content="ARC Tokenizer">
+  <meta property="og:description" content="Chunking robot actions by distance. Watch the release film and compare how robots learn from demonstrations at different speeds.">
+  <meta property="og:image" content="https://aidang3019.github.io/arc-tokenizer/assets/cover.jpg">
+  <meta property="og:image:width" content="1920">
+  <meta property="og:image:height" content="1080">
+  <meta property="og:image:alt" content="A robot gripper follows four waypoints toward an earbud.">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="stylesheet" href="style.css">
@@ -37,7 +47,7 @@
   <section id="method">
     <h2>How ARC works</h2>
     <p>Half a second into a reach, a fast gripper is already at the earbud. A slower one is halfway there. Sampling actions at fixed times gives different learning targets for the same path.</p>
-    <p>ARC spaces waypoints evenly along the path so the targets line up. The policy also predicts how long each step takes.</p>
+    <p>ARC spaces waypoints evenly along the path so the targets line up. For each waypoint, the policy predicts the time elapsed since the start of the chunk.</p>
     <figure class="comparison">
       <div class="switch" role="group" aria-label="Compare action representations">
         <button data-mode="time" aria-pressed="false">Fixed time</button>
@@ -121,7 +131,7 @@
     </div>
     <p id="definition" aria-live="polite">Coverage measures how often both wrists came within 2 cm of their demonstrated positions at the same time.</p>
     <div class="figures">
-      <div><h4>Earbuds</h4><img loading="lazy" src="assets/earbuds-coverage.svg" width="610" height="320" alt="Wrist position comparison for earbuds"><div class="readings"><span>ACT-style <b>13.0%</b></span><span>ARC <b>15.7%</b></span></div></div>
+      <div><h4>Earbuds</h4><img loading="lazy" src="assets/earbuds-coverage.svg" width="610" height="320" alt="Wrist position comparison for earbuds"><div class="readings"><span>ACT-style <b>13.0%</b></span><span>ARC <b>15.6%</b></span></div></div>
       <div><h4>Towels</h4><img loading="lazy" src="assets/towels-coverage.svg" width="610" height="320" alt="Wrist position comparison for towels"><div class="readings"><span>ACT-style <b>40.5%</b></span><span>ARC <b>45.7%</b></span></div></div>
     </div>
     <div class="key"><span>ARC closer</span><span>ACT-style closer</span></div>
@@ -154,7 +164,7 @@
     </div>
   </section>
   <footer>
-    <span>Film music · <i>Of an Effervescent Soul</i> by Keys</span>
+    <span>Film music by Kalaido, <i>Hanging Lanterns</i></span>
     <a href="#top">Back to top ↑</a>
   </footer>
 </main>

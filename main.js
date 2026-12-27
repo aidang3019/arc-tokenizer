@@ -123,7 +123,7 @@ updateSample();
 const comparisons={
   coverage:{
     description:'A demonstration frame counts as covered if the robot brings both wrists within 2 cm of their demonstrated positions at the same time. Higher coverage is better.',
-    values:[['13.0%','15.7%'],['40.5%','45.7%']],
+    values:[['13.0%','15.6%'],['40.5%','45.7%']],
     detail:'Both policies covered about 18% of the pooled stationery demonstrations. This comparison used 25 trials per policy with different mixes of narrow and wide training speeds.'
   },
   energy:{
