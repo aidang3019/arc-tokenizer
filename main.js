@@ -20,7 +20,7 @@ function watch(button) {
   if (player.readyState >= 1) player.currentTime = start;
   else player.onloadedmetadata = () => { player.currentTime = start; };
   if (button === play) player.focus({ preventScroll: true });
-  if (player.getBoundingClientRect().top < -5) {
+  if (player.getBoundingClientRect().top < 60) {
     player.scrollIntoView({block: 'center', behavior: motion.matches ? 'instant' : 'smooth'});
   }
   player.play().catch(error => {
@@ -45,10 +45,6 @@ player.ontimeupdate = () => {
     else button.removeAttribute('aria-current');
   });
 };
-all('video').forEach(video => video.addEventListener('play', () => {
-  all('video').forEach(other => { if (other !== video) other.pause(); });
-}));
-
 all('.clip').forEach(clip => {
   const button = clip.querySelector('button');
   const video = clip.querySelector('video');
@@ -106,20 +102,94 @@ function spacing(button){
 all('[data-mode]').forEach(b=>b.onclick=()=>spacing(b));
 drawMotion(1);
 
-// Both recordings are sampled at 1% intervals of their elapsed time.
-const samples=JSON.parse(pick('.measure').dataset.samples);
-function updateSample(){
- const n=Number(pick('#elapsed').value);
- pick('#readout').textContent=n+'%';
- all('.measure>div').forEach((line,i)=>{
-   const cm=samples[i][n];
-   line.querySelector('b').textContent=cm.toFixed(1)+' cm';
-   line.style.setProperty('--distance',(cm*2)+'%');
- });
- pick('#elapsed').setAttribute('aria-valuetext',n+'% of elapsed time, reach A '+samples[0][n].toFixed(1)+' cm, reach B '+samples[1][n].toFixed(1)+' cm');
+// Each gallery clip can run on its own or alongside the other two.
+const demos = all('.task video');
+const galleryToggle = pick('#galleryToggle');
+galleryToggle.hidden = false;
+function galleryState() {
+  galleryToggle.textContent = demos.every(v => !v.paused) ? 'Pause all three' : 'Play all three';
 }
-pick('#elapsed').oninput=updateSample;
+all('video').forEach(video => video.addEventListener('play', () => {
+  for (const other of all('video')) {
+    if (video === other || (demos.includes(video) && demos.includes(other))) continue;
+    other.pause();
+  }
+}));
+demos.forEach(video => {
+  video.addEventListener('play', galleryState);
+  video.addEventListener('pause', galleryState);
+});
+galleryToggle.onclick = () => {
+  const pause = demos.every(v => !v.paused);
+  for (const v of demos) {
+    if (pause) v.pause();
+    else v.play().catch(() => { v.controls = true; galleryState(); });
+  }
+};
+
+const trialCounts = {
+  single: [[12, 18, 36], [17, 43, 72], [5, 16, 36]],
+  multi: [[0, 6, 12], [4, 7, 12], [1, 6, 12]]
+};
+const singleNote = pick('#setupNote').textContent;
+function selectButton(selector, selected) {
+  all(selector).forEach(button => button.setAttribute('aria-pressed', button === selected));
+}
+all('[data-setup]').forEach(button => button.onclick = () => {
+  const setup = button.dataset.setup;
+  selectButton('[data-setup]', button);
+  all('.task').forEach(task => {
+    const counts = trialCounts[setup][task.dataset.task];
+    task.querySelectorAll('.barrow').forEach((row, i) => {
+      row.querySelector('b').textContent = counts[i] + '/' + counts[2];
+      row.querySelector('i i').style.width = (100 * counts[i] / counts[2]) + '%';
+    });
+  });
+  pick('#setupNote').textContent = setup === 'multi'
+    ? 'One policy per method trained on all three tasks. Each bar shows full successes in 12 trials per task.'
+    : singleNote;
+});
+
+// Keep the physical paths fixed while changing how we index the recordings.
+const slider = pick('#elapsed');
+let clock = 'time';
+const project = (row, offset) => [98 + 9 * row[offset], 204 - 9 * row[offset + 1]];
+for (const [id, offset] of [['#pathA', 0], ['#pathB', 4]]) {
+  const points = reaches.time.map(row => project(row, offset).map(n => n.toFixed(2)).join(','));
+  pick(id).setAttribute('d', 'M' + points.join('L'));
+}
+function updateSample() {
+  const n = Number(slider.value);
+  const row = reaches[clock][n];
+  for (const [i, name] of ['a', 'b'].entries()) {
+    const [x,y] = project(row, i * 4);
+    pick('#' + name + 'Dot').setAttribute('cx', x);
+    pick('#' + name + 'Dot').setAttribute('cy', y);
+    pick('#gap').setAttribute('x' + (i + 1), x);
+    pick('#gap').setAttribute('y' + (i + 1), y);
+    pick('#' + name + 'Travel').textContent = row[i * 4 + 2].toFixed(1) + ' cm';
+    pick('#' + name + 'Time').textContent = row[i * 4 + 3].toFixed(2) + ' s';
+  }
+  const gap = row[8].toFixed(1) + ' cm';
+  pick('#gapOut').textContent = gap;
+  pick('#readout').textContent = n + '%';
+  const label = clock === 'time' ? 'Elapsed time' : 'Distance traveled';
+  pick('#axis').textContent = label;
+  slider.setAttribute('aria-valuetext', n + '% of ' + label.toLowerCase() + ', wrist separation ' + gap);
+  selectButton('[data-pct]', pick('[data-pct="' + n + '"]'));
+}
+all('[data-pct]').forEach(button => button.onclick = () => {
+  slider.value = button.dataset.pct;
+  updateSample();
+});
+all('[data-clock]').forEach(button => button.onclick = () => {
+  selectButton('[data-clock]', button);
+  clock = button.dataset.clock;
+  updateSample();
+});
+slider.oninput = updateSample;
 updateSample();
+
 const comparisons={
   coverage:{
     description:'A demonstration frame counts as covered if the robot brings both wrists within 2 cm of their demonstrated positions at the same time. Higher coverage is better.',
@@ -145,3 +215,42 @@ function metric(button){
 }
 all('[data-metric]').forEach(button=>button.onclick=()=>metric(button));
 metric(pick('[data-metric=coverage]'));
+
+const menu = pick('.menu');
+const nav = pick('.nav');
+menu.hidden = false;
+function menuState(open) {
+  menu.setAttribute('aria-expanded', open);
+  nav.classList.toggle('expanded', open);
+}
+menu.onclick = () => menuState(!nav.classList.contains('expanded'));
+document.addEventListener('click', event => {
+  if (!menu.contains(event.target)) menuState(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && nav.classList.contains('expanded')) {
+    menuState(false);
+    menu.focus();
+  }
+});
+nav.addEventListener('focusout', event => {
+  if (!nav.contains(event.relatedTarget)) menuState(false);
+});
+const links = all('.links a');
+const sections = links.map(link => pick(link.hash));
+let navTick = 0;
+function markSection() {
+  navTick = 0;
+  const index = sections.reduce((result, section, i) =>
+    section.getBoundingClientRect().top <= 100 ? i : result, -1);
+  links.forEach((link, i) => {
+    if (i === index) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+function refreshNav() {
+  if (!navTick) navTick = requestAnimationFrame(markSection);
+}
+addEventListener('scroll', refreshNav, { passive: true });
+addEventListener('resize', refreshNav);
+markSection();
