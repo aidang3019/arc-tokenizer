@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ARC Tokenizer · Chunking robot actions by distance</title>
+  <meta name="description" content="ARC samples waypoints at equal distances along a robot’s path and learns how long each step takes. Watch rollouts and compare the learning targets at two speeds.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <noscript><style>.switch, #elapsed, .slider-hint { display: none }</style></noscript>
+</head>
+<body id="top">
+<main>
+  <header>
+    <h1><img src="mark.svg" alt="" width="54" height="40">ARC Tokenizer</h1>
+    <p>Chunking robot actions by distance</p>
+  </header>
+
+  <figure class="teaser" aria-label="ARC Tokenizer release film">
+    <div class="screen">
+      <video id="player" controls playsinline preload="none" poster="assets/cover.jpg" aria-label="ARC Tokenizer release film"><source src="assets/film.mp4" type='video/mp4; codecs="avc1.64002a, mp4a.40.2"'><source src="assets/film.webm" type="video/webm"></video>
+      <button hidden id="play" data-start="0" aria-label="Play the ARC film from the beginning, 1 minute 12 seconds">
+        <svg aria-hidden="true" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="white"/><path d="M14 10.8L25 18l-11 7.2Z" fill="#202421"/></svg>
+        Play film <time datetime="PT1M12S">01:12</time>
+      </button>
+    </div>
+    <nav class="chapters" aria-label="Film chapters" hidden>
+      <button data-start="0"><time datetime="PT0S">00:00</time>Intro</button>
+      <button data-start="11.7"><time datetime="PT12S">00:12</time>Earbuds</button>
+      <button data-start="30.08"><time datetime="PT30S">00:30</time>Stationery</button>
+      <button data-start="47.28"><time datetime="PT47S">00:47</time>Towels</button>
+    </nav>
+    <figcaption>The film reports single-task results. Earbud close-ups show a separate trial.<span class="sr"> Two arms put earbuds into a charging case, sort stationery and fold a towel. A person demonstrates the sorting task first. The film is edited for length and contains instrumental music.</span></figcaption>
+  </figure>
+
+  <section id="method">
+    <h2>How ARC works</h2>
+    <p>Half a second into a reach, a fast gripper is already at the earbud. A slower one is halfway there. Sampling actions at fixed times gives different learning targets for the same path.</p>
+    <p>ARC spaces waypoints evenly along the path so the targets line up. The policy also predicts how long each step takes.</p>
+    <figure class="comparison">
+      <div class="switch" role="group" aria-label="Compare action representations">
+        <button data-mode="time" aria-pressed="false">Fixed time</button>
+        <button data-mode="arc" aria-pressed="true">Equal distance <span>(ARC)</span></button>
+      </div>
+      <div class="paths">
+        <div class="route"><span>10 cm/s</span>
+          <svg viewBox="0 0 520 142" aria-hidden="true">
+            <path d="M30 91 C92 91 124 22 212 22 S361 96 490 54"/>
+            <circle class="origin" cx="30" cy="91" r="4"/>
+            <g><circle cx="138.07" cy="40.62" r="9"/><rect x="114.07" width="48" height="8" rx="4" y="123"/></g>
+            <g><circle cx="255.35" cy="27.57" r="9"/><rect x="231.35" width="48" height="8" rx="4" y="123"/></g>
+            <g><circle cx="370.86" cy="62.78" r="9"/><rect x="346.86" width="48" height="8" rx="4" y="123"/></g>
+            <g><circle cx="490.00" cy="54.00" r="9"/><rect x="466.00" width="48" height="8" rx="4" y="123"/></g>
+          </svg>
+        </div>
+        <div class="route"><span>20 cm/s</span>
+          <svg viewBox="0 0 520 142" aria-hidden="true">
+            <path d="M30 91 C92 91 124 22 212 22 S361 96 490 54"/>
+            <circle class="origin" cx="30" cy="91" r="4"/>
+            <g><circle cx="138.07" cy="40.62" r="9"/><rect x="126.07" width="24" height="8" rx="4" y="123"/></g>
+            <g><circle cx="255.35" cy="27.57" r="9"/><rect x="243.35" width="24" height="8" rx="4" y="123"/></g>
+            <g><circle cx="370.86" cy="62.78" r="9"/><rect x="358.86" width="24" height="8" rx="4" y="123"/></g>
+            <g><circle cx="490.00" cy="54.00" r="9"/><rect x="478.00" width="24" height="8" rx="4" y="123"/></g>
+          </svg>
+        </div>
+      </div>
+      <div class="key"><span>Waypoint</span><span>Travel time</span></div>
+      <figcaption id="explain" aria-live="polite">Both reaches have a waypoint every 2.5 cm. At 10 cm/s, each step takes twice as long.</figcaption>
+    </figure>
+  </section>
+
+  <section id="results">
+    <h2>Real-world results</h2>
+    <p>We trained one policy per method to handle all three tasks. With ARC, the robot completed <strong>19 of 36 trials</strong>. With ACT-style time chunking, it completed <strong>5 of 36</strong>.</p>
+    <table>
+      <caption class="sr">Fully successful trials out of all attempts, by training setup</caption>
+      <colgroup><col></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup>
+      <thead>
+        <tr><th rowspan="2" scope="col">Task</th><th colspan="2" scope="colgroup">Single task</th><th colspan="2" scope="colgroup">Multitask</th></tr>
+        <tr><th scope="col">ACT-style</th><th scope="col">ARC</th><th scope="col">ACT-style</th><th scope="col">ARC</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Earbuds</th><td>12/36</td><td>18/36</td><td>0/12</td><td>6/12</td></tr>
+        <tr><th scope="row">Stationery</th><td>17/72</td><td>43/72</td><td>4/12</td><td>7/12</td></tr>
+        <tr><th scope="row">Towels</th><td>5/36</td><td>16/36</td><td>1/12</td><td>6/12</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Each entry shows complete successes out of all attempts. The single-task stationery counts combine two ranges of demonstration speeds.</p>
+    <div class="paired">
+      <div>
+        <h3>Learning from people</h3>
+        <p>We swapped the cups in the stationery task. Trained on robot data alone, ARC sorted all four items correctly in 4 of 36 trials. Adding human demonstrations raised that to 10 of 36.</p>
+      </div>
+      <figure>
+        <div class="clip">
+          <video muted controls playsinline preload="none" poster="assets/human.jpg" aria-label="Human sorting from Aria and robot sorting from the front camera"><source src="assets/human.mp4" type='video/mp4; codecs="avc1.64001f"'><source src="assets/human.webm" type="video/webm"></video>
+          <button type="button" hidden aria-label="Play human and robot demonstrations">
+            <svg aria-hidden="true" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="white"/><path d="M14 10.8L25 18l-11 7.2Z" fill="#202421"/></svg>
+          </button>
+        </div>
+        <figcaption>Separate recordings from Aria and the robot’s front camera.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <details id="analysis">
+    <summary>Waypoint alignment, coverage and energy distance</summary>
+    <h3>How far apart are the learning targets?</h3>
+    <p>We matched 1,220 pairs of demonstration segments by starting position, direction and mean speed. Across four conditions, ARC reduced the average distance between corresponding wrist targets by 7–15%.</p>
+    <p>In these two earbud demonstrations the left wrist travels 50 cm in about 2.1 seconds. Halfway through, it has covered 14.4 cm in one recording and 32.9 cm in the other. <span class="slider-hint">Drag the slider to compare.</span></p>
+    <div class="measure" data-samples='[[0.0,0.021,0.048,0.084,0.097,0.104,0.108,0.13,0.162,0.19,0.236,0.309,0.387,0.479,0.614,0.817,1.06,1.335,1.61,1.882,2.183,2.489,2.797,3.078,3.36,3.802,4.158,4.422,4.606,4.785,4.974,5.21,5.474,5.807,6.169,6.559,6.951,7.547,8.577,9.243,9.785,10.412,11.003,11.562,11.985,12.376,12.723,13.09,13.461,13.813,14.396,15.157,15.584,16.058,16.63,17.238,17.839,18.365,18.903,19.45,20.698,21.71,22.365,23.098,23.822,24.448,25.031,25.589,26.278,26.968,27.659,28.314,29.097,30.319,31.129,31.716,32.443,33.155,33.848,34.557,35.251,35.9,36.568,37.29,38.556,39.524,40.167,40.783,41.426,42.148,42.83,43.499,44.197,44.91,45.639,46.363,47.027,47.562,48.505,49.526,50.0],[0.0,0.12,0.267,0.451,0.656,1.006,1.886,2.564,3.118,3.789,4.45,5.095,5.704,6.331,7.05,7.777,8.505,9.129,9.794,10.511,10.917,11.281,11.696,12.106,12.517,12.98,13.53,14.184,14.864,15.769,17.3,18.274,18.976,19.809,20.647,21.491,22.374,23.222,23.97,24.715,25.456,26.158,26.893,27.662,29.101,30.345,30.926,31.483,32.021,32.482,32.944,33.407,33.902,34.377,34.799,35.191,35.572,35.961,36.577,37.402,37.739,38.054,38.401,38.718,39.021,39.303,39.59,39.883,40.127,40.396,40.719,41.073,41.442,41.827,42.19,42.536,42.839,43.27,43.93,44.31,44.597,44.847,45.133,45.445,45.744,46.059,46.4,46.762,47.109,47.366,47.555,47.699,47.864,48.019,48.157,48.413,48.705,49.028,49.377,49.743,50.0]]'>
+      <div style="--distance:28.8%"><span>Reach A</span><b>14.4 cm</b></div><div style="--distance:65.8%"><span>Reach B</span><b>32.9 cm</b></div>
+      <label for="elapsed">Elapsed time <output id="readout">50%</output></label>
+      <input id="elapsed" type="range" min="0" max="100" value="50" step="1">
+    </div>
+    <h3>How closely do the rollouts follow the demonstrations?</h3>
+    <div class="switch" role="group" aria-label="Wrist comparison metric">
+      <button data-metric="coverage" aria-pressed="true">Coverage</button>
+      <button data-metric="energy" aria-pressed="false">Energy distance</button>
+    </div>
+    <p id="definition" aria-live="polite">Coverage measures how often both wrists came within 2 cm of their demonstrated positions at the same time.</p>
+    <div class="figures">
+      <div><h4>Earbuds</h4><img loading="lazy" src="assets/earbuds-coverage.svg" width="610" height="320" alt="Wrist position comparison for earbuds"><div class="readings"><span>ACT-style <b>13.0%</b></span><span>ARC <b>15.7%</b></span></div></div>
+      <div><h4>Towels</h4><img loading="lazy" src="assets/towels-coverage.svg" width="610" height="320" alt="Wrist position comparison for towels"><div class="readings"><span>ACT-style <b>40.5%</b></span><span>ARC <b>45.7%</b></span></div></div>
+    </div>
+    <div class="key"><span>ARC closer</span><span>ACT-style closer</span></div>
+    <p class="note" id="detail">Each map compares 36 trials per policy. Both methods covered roughly 18% of the pooled stationery demonstrations.</p>
+    <noscript><p>Energy distance fell from 16.62 to 11.05 mm for earbuds and 22.92 to 14.04 mm for towels. It rose from 7.45 to 9.03 mm on stationery, where the trial groups had different mixes of training speeds.</p></noscript>
+    <h3>Stationery by speed range</h3>
+    <p>With a narrow range of demonstration speeds, the ACT-style policy succeeded in 14 of 36 trials and ARC in 24. With a wide range, the counts were 3 and 19 out of 36, respectively.</p>
+  </details>
+
+  <section id="simulation">
+    <h2>Simulation</h2>
+    <p>On LIBERO we kept the diffusion policy architecture fixed and changed how we represented actions. Success rose on Spatial and LIBERO-10 and fell slightly on Goal.</p>
+    <div class="paired sim">
+      <div>
+        <table><caption class="sr">LIBERO success rate</caption><thead><tr><th scope="col">Suite</th><th scope="col">Fixed time</th><th scope="col">ARC</th></tr></thead><tbody>
+<tr><th scope="row">Spatial</th><td>65.0%</td><td>73.4%</td></tr>
+<tr><th scope="row">LIBERO-10</th><td>62.9%</td><td>68.2%</td></tr>
+<tr><th scope="row">Goal</th><td>84.0%</td><td>83.1%</td></tr></tbody></table>
+        <p class="note">OAT-DP with one training seed and 2,500 evaluation episodes per method on each suite.</p>
+      </div>
+      <figure>
+        <div class="clip">
+          <video aria-label="Selected simulated ARC rollouts on different robots" controls muted playsinline poster="assets/sim.jpg" preload="none"><source src="assets/sim.mp4" type='video/mp4; codecs="avc1.64001f"'><source src="assets/sim.webm" type="video/webm"></video>
+          <button type="button" hidden aria-label="Play simulated rollouts">
+            <svg aria-hidden="true" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="white"/><path d="M14 10.8L25 18l-11 7.2Z" fill="#202421"/></svg>
+          </button>
+        </div>
+        <figcaption>Selected ARC rollouts, including tasks outside LIBERO.</figcaption>
+      </figure>
+    </div>
+  </section>
+  <footer>
+    <span>Film music · <i>Of an Effervescent Soul</i> by Keys</span>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+</main>
+<script src="main.js"></script>
+</body>
+</html>
